@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tu ce ai alege? — Provocarea Siguranței pe Internet</title>
+    
+    <!-- Google Fonts: Fredoka (titluri prietenoase) și Nunito (text lizibil) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Biblioteca QRCode.js pentru generarea codului QR live -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* Configurare fonturi și fundal cu gradient animat vibrant */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(-45deg, #7c3aed, #06b6d4, #f43f5e, #f59e0b);
+            background-size: 400% 400%;
+            animation: gradientFlow 14s ease infinite;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Animații jucăușe pentru carduri și feedback */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.92) translateY(16px);
+            }
+            70% {
+                transform: scale(1.02) translateY(-2px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(2deg); }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        /* Stiluri pentru butoane tactile cu efect 3D discret */
+        .btn-3d {
+            transition: all 0.15s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+        }
+
+        /* Particule confetti pentru ecranul final */
+        .confetti-piece {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            top: -20px;
+            z-index: 40;
+            border-radius: 3px;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0.2;
+            }
+        }
+
+        /* Centrare sigură pentru canvas-ul/imaginea QR */
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between p-3 sm:p-6">
+
+    <!-- BULA DECORATIVĂ FUNDAL -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-16 -left-16 w-64 h-64 bg-white/10 rounded-full blur-2xl"></div>
+        <div class="absolute top-1/3 -right-20 w-80 h-80 bg-yellow-300/15 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-20 left-1/4 w-72 h-72 bg-cyan-300/15 rounded-full blur-2xl"></div>
+    </div>
+
+    <!-- HEADER CU TITLU ȘI BUTON COD QR INTEGRAT -->
+    <header class="relative z-10 w-full max-w-3xl mx-auto mb-4 sm:mb-6">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl shadow-purple-950/20 px-4 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 border-2 border-white">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center text-2xl shadow-md animate-float">
+                    🛡️
+                </div>
+                <div>
+                    <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-purple-600 bg-purple-100 px-2.5 py-0.5 rounded-full mb-0.5">
+                        Informatică și TIC • Clasa a V-a
+                    </span>
+                    <h1 class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight">
+                        Tu ce ai alege?
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Buton Cod QR pentru clasă -->
+            <button 
+                id="openQrBtn"
+                type="button"
+                class="btn-3d bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-500 hover:to-rose-600 text-white font-display font-semibold text-sm sm:text-base px-4 py-2.5 rounded-2xl shadow-lg shadow-orange-500/30 flex items-center gap-2 cursor-pointer border-2 border-white/60">
+                <span class="text-lg">📱</span>
+                <span>Cod QR pentru clasă</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONȚINUT PRINCIPAL: SIMULATORUL INTERACTIV -->
+    <main class="relative z-10 w-full max-w-3xl mx-auto my-auto">
+        
+        <!-- CARDUL SCENARIULUI CURENT -->
+        <section id="gameCard" class="bg-white/95 backdrop-blur-md rounded-[2rem] shadow-2xl shadow-indigo-950/25 p-5 sm:p-8 border-4 border-white animate-pop-in">
+            
+            <!-- Bara de progres și indicatorul situației -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="progressText" class="font-display font-bold text-base sm:text-lg text-purple-700">
+                        Situația 1 din 5
+                    </span>
+                    <span id="categoryBadge" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-100 to-cyan-100 text-indigo-800 font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full border border-indigo-200">
+                        Parole
+                    </span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-rose-500 rounded-full transition-all duration-500" style="width: 20%;"></div>
+                </div>
+            </div>
+
+            <!-- Zona întrebării -->
+            <div class="text-center mb-7">
+                <div id="scenarioEmoji" class="inline-flex items-center justify-center text-4xl sm:text-5xl bg-gradient-to-br from-amber-100 via-purple-100 to-cyan-100 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl shadow-inner mb-4 border-2 border-white animate-float">
+                    🎵🎮
+                </div>
+                <h2 id="scenarioQuestion" class="text-xl sm:text-2xl md:text-[26px] font-bold text-slate-900 leading-snug max-w-2xl mx-auto">
+                    Îi dai parola unui prieten bun ca să-ți țină streak-ul pe TikTok (sau să-ți facă misiunile pe un joc) cât timp nu ai net?
+                </h2>
+            </div>
+
+            <!-- Butoanele neutre DA / NU (fără indicii roșu/verde) -->
+            <div id="choiceButtons" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto">
+                <button 
+                    id="btnYes"
+                    type="button"
+                    class="btn-3d group bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white font-display font-bold text-xl sm:text-2xl py-4 px-6 rounded-2xl shadow-lg shadow-cyan-500/35 flex items-center justify-center gap-3 cursor-pointer border-b-4 border-sky-700">
+                    <span class="text-2xl sm:text-3xl group-hover:scale-125 transition-transform">👍</span>
+                    <span>DA</span>
+                </button>
+
+                <button 
+                    id="btnNo"
+                    type="button"
+                    class="btn-3d group bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white font-display font-bold text-xl sm:text-2xl py-4 px-6 rounded-2xl shadow-lg shadow-purple-500/35 flex items-center justify-center gap-3 cursor-pointer border-b-4 border-purple-800">
+                    <span class="text-2xl sm:text-3xl group-hover:scale-125 transition-transform">👎</span>
+                    <span>NU</span>
+                </button>
+            </div>
+
+            <!-- Zona de feedback / explicație (ascunsă inițial) -->
+            <div id="feedbackArea" class="hidden mt-2 animate-pop-in">
+                <div id="feedbackBox" class="rounded-3xl p-5 sm:p-6 border-2 shadow-md mb-5">
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+                        <h3 id="feedbackTitle" class="font-display font-bold text-xl sm:text-2xl">
+                            ⚠️ Atenție, e o capcană!
+                        </h3>
+                        <span id="chosenPill" class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-white/80 text-slate-700 shadow-sm">
+                            Ai ales: DA
+                        </span>
+                    </div>
+                    <p id="feedbackText" class="text-base sm:text-lg font-semibold leading-relaxed text-slate-800">
+                        Explicația apare aici.
+                    </p>
+                </div>
+
+                <!-- Acțiuni după afișarea explicației -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <button 
+                        id="compareBtn"
+                        type="button"
+                        class="w-full sm:w-auto text-sm font-bold text-slate-600 hover:text-purple-700 bg-slate-100 hover:bg-purple-50 px-4 py-3 rounded-2xl border border-slate-200 transition-colors cursor-pointer">
+                        👀 Vezi și ce se întâmpla la celălalt răspuns
+                    </button>
+
+                    <button 
+                        id="nextBtn"
+                        type="button"
+                        class="btn-3d w-full sm:w-auto bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white font-display font-bold text-lg px-7 py-3.5 rounded-2xl shadow-lg shadow-purple-500/30 flex items-center justify-center gap-2 cursor-pointer border-b-4 border-indigo-900">
+                        <span id="nextBtnText">Situația următoare</span>
+                        <span>➡️</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ECRANUL FINAL FESTIV (ascuns inițial) -->
+        <section id="finalCard" class="hidden bg-white/95 backdrop-blur-md rounded-[2rem] shadow-2xl shadow-indigo-950/25 p-6 sm:p-10 border-4 border-white text-center animate-pop-in">
+            <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-br from-amber-300 via-rose-400 to-purple-500 text-5xl shadow-lg mb-5 animate-float">
+                🎉
+            </div>
+            
+            <span class="inline-block bg-purple-100 text-purple-700 font-extrabold text-xs sm:text-sm uppercase tracking-wider px-4 py-1 rounded-full mb-3">
+                Provocare încheiată!
+            </span>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug mb-4">
+                🎉 Ai parcurs toate cele 5 situații!
+            </h2>
+
+            <p class="text-lg sm:text-xl font-bold text-slate-700 leading-relaxed max-w-xl mx-auto mb-6 bg-gradient-to-r from-purple-50 via-cyan-50 to-amber-50 p-5 rounded-3xl border-2 border-purple-100">
+                Hai să descoperim împreună în lecția de azi care sunt <span class="text-purple-700 underline decoration-amber-400 decoration-4">datele confidențiale</span> (CNP, parole, coduri PIN) și cum le protejăm!
+            </p>
+
+            <!-- Butoane finale -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button 
+                    id="restartBtn"
+                    type="button"
+                    class="btn-3d w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-display font-bold text-lg px-6 py-3.5 rounded-2xl shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 cursor-pointer border-b-4 border-blue-800">
+                    <span>🔄</span>
+                    <span>Reia de la început</span>
+                </button>
+
+                <button 
+                    id="finalQrBtn"
+                    type="button"
+                    class="btn-3d w-full sm:w-auto bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-500 hover:to-rose-600 text-white font-display font-bold text-lg px-6 py-3.5 rounded-2xl shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 cursor-pointer border-b-4 border-rose-700">
+                    <span>📱</span>
+                    <span>Afișează Codul QR</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER DISCRET -->
+    <footer class="relative z-10 text-center text-white/90 text-xs sm:text-sm font-bold mt-5 drop-shadow">
+        Siguranța pe Internet • Evitarea trimiterii de date confidențiale (CNP, parole, coduri PIN)
+    </footer>
+
+    <!-- FEREASTRĂ MODALĂ COD QR PENTRU PROIECTARE ÎN CLASĂ -->
+    <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] max-w-md w-full p-6 sm:p-7 shadow-2xl border-4 border-amber-300 text-center animate-pop-in relative">
+            
+            <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider px-3.5 py-1 rounded-full mb-2">
+                <span>📱</span> Conectare rapidă cu telefonul
+            </div>
+
+            <h3 class="text-2xl font-bold text-slate-900 mb-1">
+                Scanează Codul QR
+            </h3>
+            <p class="text-sm font-semibold text-slate-500 mb-4">
+                Deschide camera telefonului și îndreapt-o spre cod pentru a intra în aplicație.
+            </p>
+
+            <!-- Containerul pentru codul QR de 260x260px -->
+            <div class="bg-gradient-to-br from-purple-50 via-white to-cyan-50 p-4 rounded-3xl border-2 border-dashed border-purple-300 inline-block mb-4 shadow-inner">
+                <div id="qrcode" class="w-[260px] h-[260px] flex items-center justify-center"></div>
+            </div>
+
+            <!-- Afișarea linkului curent și câmp editabil pentru regenerare instantă -->
+            <div class="text-left bg-slate-50 p-3.5 rounded-2xl border border-slate-200 mb-5">
+                <label for="qrUrlInput" class="block text-xs font-extrabold text-slate-600 mb-1.5">
+                    Linkul paginii (poți modifica dacă e nevoie):
+                </label>
+                <input 
+                    id="qrUrlInput" 
+                    type="text" 
+                    class="w-full text-xs sm:text-sm font-bold text-purple-700 bg-white border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    placeholder="https://..."
+                />
+            </div>
+
+            <button 
+                id="closeQrBtn"
+                type="button"
+                class="btn-3d w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white font-display font-bold text-lg py-3 rounded-2xl shadow-md cursor-pointer">
+                Închide
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGICA APLICAȚIEI -->
+    <script>
+        // Datele celor 5 situații interactive (exact conform scenariilor pentru clasa a V-a)
+        const scenarios = [
+            {
+                emoji: "🎵🎮",
+                label: "Parole",
+                question: "Îi dai parola unui prieten bun ca să-ți țină streak-ul pe TikTok (sau să-ți facă misiunile pe un joc) cât timp nu ai net?",
+                yes: {
+                    title: "⚠️ Atenție, e o capcană!",
+                    text: "Chiar dacă acum sunteți prieteni buni, dacă vă certați sau dacă altcineva îi umblă în telefon, îți poți pierde definitiv contul și mesajele private. Parola nu se dă nimănui, nici măcar celui mai bun prieten!"
+                },
+                no: {
+                    title: "✅ Foarte bine!",
+                    text: "Parola este o dată confidențială strict personală. Chiar dacă îți pare rău să pierzi un streak, siguranța contului tău este mai importantă decât orice aplicație."
+                }
+            },
+            {
+                emoji: "🪪🔍",
+                label: "Codul Numeric Personal - CNP",
+                question: "Scrii CNP-ul (de pe certificatul de naștere) pe un site sau într-o aplicație care îți cere să dovedești că ai peste 13 ani?",
+                yes: {
+                    title: "⚠️ Ai picat în capcană!",
+                    text: "Chiar dacă nu are legătură cu banii, CNP-ul (Codul Numeric Personal) este o dată confidențială care te identifică unic. Cineva care îți are CNP-ul îți poate fura identitatea sau îl poate folosi fără acordul părinților tăi."
+                },
+                no: {
+                    title: "✅ Corect!",
+                    text: "Site-urile sigure nu îți cer niciodată CNP-ul doar ca să îți verifice vârsta. CNP-ul este o dată confidențială și nu se introduce pe Internet."
+                }
+            },
+            {
+                emoji: "📱👀",
+                label: "Codul PIN al telefonului",
+                question: "Colegul de bancă îți cere telefonul în pauză ca să caute ceva repede și te întreabă codul PIN de deblocare. I-l spui?",
+                yes: {
+                    title: "⚠️ Riscant!",
+                    text: "Odată ce știe codul PIN al telefonului tău, îl poate folosi și altă dată când nu ești atent, având acces la poze, mesaje și conturile tale. Dacă vrei să îl ajuți, îi deblochezi tu telefonul fără să îi spui codul."
+                },
+                no: {
+                    title: "✅ Excelent!",
+                    text: "Codul PIN al telefonului este confidențial. Dacă vrei să îl lași să caute ceva, deblochezi tu ecranul fără să îi spui codul."
+                }
+            },
+            {
+                emoji: "💳🎁",
+                label: "Codul PIN al cardului",
+                question: "Un joc sau o aplicație îți cere numărul cardului părinților și codul PIN ca să îți activeze o perioadă de probă gratuită (0 lei). Le introduci?",
+                yes: {
+                    title: "⚠️ Pericol mare!",
+                    text: "Nicio aplicație legitimă de pe Internet nu cere vreodată codul PIN al unui card bancar — codul PIN se folosește doar la bancomat sau la POS în magazin. Dacă îl scrii online, cineva poate goli contul!"
+                },
+                no: {
+                    title: "✅ Super!",
+                    text: "Codul PIN al cardului este strict confidențial și nu se scrie niciodată pe niciun site sau aplicație."
+                }
+            },
+            {
+                emoji: "💬📲",
+                label: "Coduri de securitate SMS",
+                question: "Un coleg îți scrie pe WhatsApp: «Mi s-a blocat contul și am pus numărul tău ca să primesc un cod de recuperare. Zi-mi și mie codul de 6 cifre pe care tocmai l-ai primit prin SMS!». I-l trimiți?",
+                yes: {
+                    title: "⚠️ Tocmai ți-ai pierdut contul!",
+                    text: "Acel cod primit prin SMS era de fapt codul de resetare a parolei TALE (probabil contul colegului fusese deja spart). Codurile de securitate din SMS funcționează ca o parolă și nu se dau nimănui!"
+                },
+                no: {
+                    title: "✅ Bravo!",
+                    text: "Codurile primite prin SMS sunt la fel de importante ca o parolă — cine le primește îți poate prelua contul imediat."
+                }
+            }
+        ];
+
+        // Starea curentă a aplicației
+        let currentIndex = 0;
+        let currentChoice = null; // 'yes' sau 'no'
+
+        // Referințe elemente DOM
+        const gameCard = document.getElementById('gameCard');
+        const finalCard = document.getElementById('finalCard');
+        const progressText = document.getElementById('progressText');
+        const categoryBadge = document.getElementById('categoryBadge');
+        const progressBar = document.getElementById('progressBar');
+        const scenarioEmoji = document.getElementById('scenarioEmoji');
+        const scenarioQuestion = document.getElementById('scenarioQuestion');
+        
+        const choiceButtons = document.getElementById('choiceButtons');
+        const btnYes = document.getElementById('btnYes');
+        const btnNo = document.getElementById('btnNo');
+        
+        const feedbackArea = document.getElementById('feedbackArea');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackTitle = document.getElementById('feedbackTitle');
+        const chosenPill = document.getElementById('chosenPill');
+        const feedbackText = document.getElementById('feedbackText');
+        const compareBtn = document.getElementById('compareBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const nextBtnText = document.getElementById('nextBtnText');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // Elemente Modal QR
+        const qrModal = document.getElementById('qrModal');
+        const openQrBtn = document.getElementById('openQrBtn');
+        const finalQrBtn = document.getElementById('finalQrBtn');
+        const closeQrBtn = document.getElementById('closeQrBtn');
+        const qrContainer = document.getElementById('qrcode');
+        const qrUrlInput = document.getElementById('qrUrlInput');
+
+        /**
+         * Încarcă situația curentă pe ecran și resetează zona de feedback
+         */
+        function renderScenario() {
+            const item = scenarios[currentIndex];
+            const total = scenarios.length;
+
+            // Actualizare progres
+            progressText.textContent = `Situația ${currentIndex + 1} din ${total}`;
+            categoryBadge.textContent = item.label;
+            progressBar.style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+            // Actualizare conținut
+            scenarioEmoji.textContent = item.emoji;
+            scenarioQuestion.textContent = item.question;
+
+            // Resetare vizibilitate butoane vs. explicație
+            choiceButtons.classList.remove('hidden');
+            feedbackArea.classList.add('hidden');
+            currentChoice = null;
+
+            // Textul butonului de trecere mai departe
+            nextBtnText.textContent = (currentIndex === total - 1) ? "Finalizează provocarea" : "Situația următoare";
+
+            // Re-declanșare animație card
+            gameCard.classList.remove('animate-pop-in');
+            void gameCard.offsetWidth;
+            gameCard.classList.add('animate-pop-in');
+        }
+
+        /**
+         * Afișează explicația corespunzătoare alegerii (DA sau NU)
+         * @param {'yes'|'no'} choice
+         */
+        function showFeedback(choice) {
+            currentChoice = choice;
+            const item = scenarios[currentIndex];
+            const data = item[choice];
+
+            choiceButtons.classList.add('hidden');
+            feedbackArea.classList.remove('hidden');
+
+            // Resetare stiluri anterioare ale casetei de explicație
+            feedbackBox.className = "rounded-3xl p-5 sm:p-6 border-2 shadow-md mb-5 transition-all";
+
+            if (choice === 'yes') {
+                // Card portocaliu / coral pentru avertizare
+                feedbackBox.classList.add('bg-gradient-to-br', 'from-orange-50', 'to-rose-100', 'border-rose-300');
+                feedbackTitle.className = "font-display font-bold text-xl sm:text-2xl text-rose-700";
+                chosenPill.textContent = "Răspuns: DA";
+            } else {
+                // Card verde-mentă pentru decizie sigură
+                feedbackBox.classList.add('bg-gradient-to-br', 'from-emerald-50', 'to-teal-100', 'border-emerald-300');
+                feedbackTitle.className = "font-display font-bold text-xl sm:text-2xl text-emerald-700";
+                chosenPill.textContent = "Răspuns: NU";
+            }
+
+            feedbackTitle.textContent = data.title;
+            feedbackText.textContent = data.text;
+
+            // Re-declanșare animație feedback
+            feedbackArea.classList.remove('animate-pop-in');
+            void feedbackArea.offsetWidth;
+            feedbackArea.classList.add('animate-pop-in');
+        }
+
+        /**
+         * Generează efectul festiv de confetti pe ecranul final
+         */
+        function launchConfetti() {
+            const colors = ['#f43f5e', '#8b5cf6', '#06b6d4', '#f59e0b', '#10b981', '#ec4899'];
+            for (let i = 0; i < 65; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.width = `${Math.random() * 8 + 7}px`;
+                piece.style.height = `${Math.random() * 10 + 7}px`;
+                piece.style.animationDuration = `${Math.random() * 2 + 2.2}s`;
+                piece.style.animationDelay = `${Math.random() * 0.6}s`;
+                document.body.appendChild(piece);
+
+                setTimeout(() => {
+                    piece.remove();
+                }, 4800);
+            }
+        }
+
+        /**
+         * Generează sau actualizează codul QR pentru URL-ul furnizat
+         * @param {string} url
+         */
+        function generateQRCode(url) {
+            const targetUrl = (url && url.trim() !== "") ? url.trim() : window.location.href;
+            qrContainer.innerHTML = "";
+            try {
+                new QRCode(qrContainer, {
+                    text: targetUrl,
+                    width: 260,
+                    height: 260,
+                    colorDark: "#1e1b4b",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (err) {
+                qrContainer.innerHTML = `<p class="text-sm text-rose-600 font-bold p-4">Nu s-a putut genera codul QR pentru acest text.</p>`;
+            }
+        }
+
+        /**
+         * Deschide modalul QR și populează linkul curent
+         */
+        function openQrModal() {
+            const currentUrl = window.location.href;
+            qrUrlInput.value = currentUrl;
+            generateQRCode(currentUrl);
+            qrModal.classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+            qrModal.classList.add('hidden');
+        }
+
+        // Evenimente butoane simulator
+        btnYes.addEventListener('click', () => showFeedback('yes'));
+        btnNo.addEventListener('click', () => showFeedback('no'));
+
+        // Comutare între explicația pentru DA și cea pentru NU
+        compareBtn.addEventListener('click', () => {
+            const oppositeChoice = (currentChoice === 'yes') ? 'no' : 'yes';
+            showFeedback(oppositeChoice);
+        });
+
+        // Trecerea la situația următoare sau la ecranul final
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < scenarios.length - 1) {
+                currentIndex++;
+                renderScenario();
+            } else {
+                gameCard.classList.add('hidden');
+                finalCard.classList.remove('hidden');
+                launchConfetti();
+            }
+        });
+
+        // Reluarea simulatorului de la început
+        restartBtn.addEventListener('click', () => {
+            currentIndex = 0;
+            finalCard.classList.add('hidden');
+            gameCard.classList.remove('hidden');
+            renderScenario();
+        });
+
+        // Evenimente Modal QR
+        openQrBtn.addEventListener('click', openQrModal);
+        finalQrBtn.addEventListener('click', openQrModal);
+        closeQrBtn.addEventListener('click', closeQrModal);
+
+        // Închidere modal la click pe fundalul întunecat
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) {
+                closeQrModal();
+            }
+        });
+
+        // Regenerare instantă a codului QR dacă utilizatorul editează linkul
+        qrUrlInput.addEventListener('input', (e) => {
+            generateQRCode(e.target.value);
+        });
+
+        // Inițializare la încărcarea paginii
+        window.addEventListener('DOMContentLoaded', () => {
+            renderScenario();
+        });
+    </script>
+</body>
+</html>
